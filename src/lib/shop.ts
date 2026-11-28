@@ -7,7 +7,10 @@ export const STORE = {
   city: "İstanbul",
   freeShipping: true, // tüm siparişlerde ücretsiz kargo
   installments: 3, // "peşin fiyatına 3 taksit" — gerçek taksit ödeme sağlayıcısı entegrasyonunda aktif olur
-  siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  // Öncelik: elle girilen adres → Vercel'in otomatik üretim adresi → yerel geliştirme
+  siteUrl:
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000"),
 };
 
 const fmt0 = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
