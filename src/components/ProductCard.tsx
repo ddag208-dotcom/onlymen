@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { COLORS, SIZES, type Product } from "@/lib/catalog";
 import { categoryBySlug, discountPct, finalPrice, money, money2, STORE, totalStock } from "@/lib/shop";
 import GarmentArt from "./GarmentArt";
@@ -26,7 +27,7 @@ export default function ProductCard({ p }: { p: Product }) {
         <button className="fav" aria-pressed={fav} aria-label={`${p.name} ${fav ? "favorilerden çıkar" : "favorilere ekle"}`} onClick={() => toggleFav(p.id)}>
           <IconHeart />
         </button>
-        <div className="art"><GarmentArt type={cat.type} color={COLORS[p.colors[0]]} name={p.name} /></div>
+        <Link href={`/urun/${p.slug}`} className="art" aria-label={p.name} tabIndex={-1}><GarmentArt type={cat.type} color={COLORS[p.colors[0]]} name={p.name} decorative /></Link>
         {!out && (
           <div className="quick">
             <p>Hızlı ekle · Beden seç</p>
@@ -52,7 +53,7 @@ export default function ProductCard({ p }: { p: Product }) {
       </div>
       <div className="info">
         <div>
-          <h3>{p.name}</h3>
+          <h3><Link href={`/urun/${p.slug}`} className="card-link">{p.name}</Link></h3>
           <p className="cat">
             {cat.name}
             {low && <> · <span className="stock-low">Son {stock} ürün</span></>}

@@ -25,5 +25,11 @@ export const totalStock = (p: Product) => Object.values(p.stock).reduce((a, b) =
 /** Tek beden ürünlerde stok "M" anahtarında tutulur. */
 export const stockKey = (p: Product, size: string): Size => (p.oneSize ? "M" : (size as Size));
 
+/** Belirli renk + beden stoğu. Tek beden ürünlerde beden "M"dir. */
+export const variantStock = (p: Product, color: string, size: string) =>
+  p.variants.find((v) => v.color === color && v.size === stockKey(p, size))?.stock ?? 0;
+export const colorStock = (p: Product, color: string) =>
+  p.variants.filter((v) => v.color === color).reduce((a, v) => a + v.stock, 0);
+
 export const categoryBySlug = (slug: string) => CATEGORIES.find((c) => c.slug === slug);
 export const productById = (id: number) => PRODUCTS.find((p) => p.id === id);

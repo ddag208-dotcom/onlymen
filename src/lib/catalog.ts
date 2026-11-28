@@ -49,6 +49,9 @@ export const CATEGORIES: Category[] = [
   { slug: "aksesuar", name: "Aksesuar", type: "acc", description: "Bere, şapka ve deri kemer.", group: "aksesuar" },
 ];
 
+/** Bir ürünün renk + beden kombinasyonu (veritabanında product_variants + inventory tabloları). */
+export type Variant = { color: string; size: Size; stock: number; sku: string };
+
 export type Product = {
   id: number;
   slug: string;
@@ -57,7 +60,13 @@ export type Product = {
   price: number; // TRY, KDV dahil
   salePrice: number | null;
   colors: string[];
+  /** Beden bazında toplam stok (tüm renkler) — listeleme filtreleri için */
   stock: Record<Size, number>;
+  /** Renk × beden bazında gerçek stok */
+  variants: Variant[];
+  description: string;
+  material: string;
+  care: string;
   isNew?: boolean;
   bestseller?: boolean;
   oneSize?: boolean;
@@ -110,17 +119,52 @@ const RAW: Raw[] = [
   ["aksesuar", "Dana Derisi Kemer", 899, 719, ["Taba", "Siyah"], [0, 0, 6, 0, 0, 0], { oneSize: true }],
 ];
 
-export const PRODUCTS: Product[] = RAW.map(([category, name, price, salePrice, colors, stock, flags], i) => ({
-  id: i + 1,
-  slug: slugify(name),
-  category,
-  name,
-  price,
-  salePrice,
-  colors,
-  stock: st(stock),
-  ...flags,
-}));
+/** Demo: beden stoğunu renklere deterministik dağıtır. Gerçekte inventory tablosundan gelir. */
+function splitVariants(id: number, colors: string[], stock: Record<Size, number>): Variant[] {
+  const out: Variant[] = [];
+  for (const size of SIZES) {
+    const n = stock[size], k = colors.length;
+    colors.forEach((color, ci) => {
+      const qty = Math.floor(n / k) + (ci < n % k ? 1 : 0);
+      out.push({ color, size, stock: qty, sku: `OM-${String(id).padStart(4, "0")}-${ci + 1}-${size}` });
+    });
+  }
+  return out;
+}
+
+const DETAILS: Record<string, { d: string; m: string }> = {
+  tisort: { d: "Günlük gardırobun temeli. Ağır gramajlı pamuk dokusu formunu korur, yıkandıkça yumuşar.", m: "%100 pamuk, 220 g/m² süprem" },
+  "oversize-tisort": { d: "Düşük omuz ve geniş gövdeyle rahat, modern bir siluet. Tek başına ya da katmanlı kullanıma uygun.", m: "%100 pamuk, 240 g/m² süprem" },
+  sweatshirt: { d: "İçi fırçalanmış yumuşak dokulu sweatshirt. Ribanalı yaka, manşet ve etek bitişi.", m: "%80 pamuk, %20 polyester, 3 iplik" },
+  hoodie: { d: "Çift katlı kapüşon, kanguru cep ve ayarlanabilir bağcıklar. Soğuk günlerin vazgeçilmezi.", m: "%80 pamuk, %20 polyester, şardonlu 3 iplik" },
+  gomlek: { d: "Zamansız kesimli gömlek. Ofiste ceketle, hafta sonu tek başına.", m: "%100 pamuk" },
+  pantolon: { d: "Rahat oturan, temiz hatlı pantolon. Günlük ve şık kombinlerle uyumlu.", m: "%97 pamuk, %3 elastan" },
+  jean: { d: "Sağlam dokulu denim. Zamanla sana özel bir eskime kazanır.", m: "%100 pamuk denim, 13.5 oz" },
+  sort: { d: "Sıcak günler için hafif ve nefes alan şort.", m: "%55 keten, %45 pamuk" },
+  ceket: { d: "Gardırobu bir üst seviyeye taşıyan ceket. Katmanlı kullanıma uygun.", m: "Yün karışımlı dış kumaş, viskon astar" },
+  mont: { d: "Kış için tasarlandı: sıcak tutar, ağır görünmez.", m: "Dış: %60 yün, %40 polyester · Astar: %100 viskon" },
+  aksesuar: { d: "Kombini tamamlayan detay parça.", m: "Ürüne göre: merino yün / pamuk / dana derisi" },
+};
+
+export const PRODUCTS: Product[] = RAW.map(([category, name, price, salePrice, colors, stock, flags], i) => {
+  const s = st(stock);
+  const det = DETAILS[category];
+  return {
+    id: i + 1,
+    slug: slugify(name),
+    category,
+    name,
+    price,
+    salePrice,
+    colors,
+    stock: s,
+    variants: splitVariants(i + 1, colors, s),
+    description: det.d,
+    material: det.m,
+    care: category === "aksesuar" ? "Elde, soğuk suda yıkayın. Düz zeminde kurutun." : "30°C'de tersten yıkayın. Ağartıcı kullanmayın. Düşük ısıda ütüleyin. Kurutma makinesine atmayın.",
+    ...flags,
+  };
+});
 
 export const LOOKS = [
   { name: "Şehir Kombini", productIds: [25, 13, 16] },

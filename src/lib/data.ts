@@ -8,6 +8,9 @@ import { CATEGORIES, LOOKS, PRODUCTS } from "./catalog";
 export async function getProducts() {
   return PRODUCTS;
 }
+export async function getProduct(slug: string) {
+  return PRODUCTS.find((p) => p.slug === slug) ?? null;
+}
 export async function getCategories() {
   return CATEGORIES;
 }

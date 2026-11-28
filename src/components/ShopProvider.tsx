@@ -7,7 +7,7 @@
  * sipariş ve ödeme Supabase + iyzico/PayTR ile yapılacak.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { productById, stockKey } from "@/lib/shop";
+import { productById, variantStock } from "@/lib/shop";
 
 export type CartLine = { id: number; size: string; color: string; qty: number };
 export type Panel = "cart" | "menu" | "search" | "filters" | null;
@@ -18,7 +18,7 @@ type Ctx = {
   panel: Panel;
   openPanel: (p: Panel) => void;
   closePanel: () => void;
-  addToCart: (id: number, size: string, opts?: { silent?: boolean }) => boolean;
+  addToCart: (id: number, size: string, opts?: { silent?: boolean; color?: string }) => boolean;
   setQty: (index: number, qty: number) => void;
   removeLine: (index: number) => void;
   toggleFav: (id: number) => void;
@@ -68,21 +68,23 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addToCart = useCallback(
-    (id: number, size: string, opts?: { silent?: boolean }) => {
+    (id: number, size: string, opts?: { silent?: boolean; color?: string }) => {
       const p = productById(id);
       if (!p) return false;
-      const available = p.stock[stockKey(p, size)];
-      const existing = cart.find((l) => l.id === id && l.size === size);
+      // Renk verilmediyse (hızlı ekle) o bedende stoğu olan ilk renk seçilir
+      const color = opts?.color ?? p.colors.find((c) => variantStock(p, c, size) > 0) ?? p.colors[0];
+      const available = variantStock(p, color, size);
+      const existing = cart.find((l) => l.id === id && l.size === size && l.color === color);
       if ((existing?.qty ?? 0) + 1 > available) {
-        if (!opts?.silent) showToast(`${p.name} — ${size} için stok yetersiz`);
+        if (!opts?.silent) showToast(`${p.name} — ${color} / ${size} için stok yetersiz`);
         return false;
       }
       setCart((c) => {
-        const i = c.findIndex((l) => l.id === id && l.size === size);
+        const i = c.findIndex((l) => l.id === id && l.size === size && l.color === color);
         if (i >= 0) return c.map((l, j) => (j === i ? { ...l, qty: l.qty + 1 } : l));
-        return [...c, { id, size, color: p.colors[0], qty: 1 }];
+        return [...c, { id, size, color, qty: 1 }];
       });
-      if (!opts?.silent) showToast(`Sepete eklendi: ${p.name} · ${size === "Std" ? "Standart" : size}`, true);
+      if (!opts?.silent) showToast(`Sepete eklendi: ${p.name} · ${color} · ${size === "Std" ? "Standart" : size}`, true);
       return true;
     },
     [cart, showToast],
@@ -93,7 +95,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       const line = cart[index];
       const p = line && productById(line.id);
       if (!line || !p) return;
-      if (qty > p.stock[stockKey(p, line.size)]) {
+      if (qty > variantStock(p, line.color, line.size)) {
         showToast("Bu beden için stok sınırına ulaşıldı");
         return;
       }
