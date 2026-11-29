@@ -557,15 +557,3 @@ footer .logo,footer h4{color:#f1ede6}
   .img-note{top:auto;bottom:14px;right:50%;transform:translateX(50%);white-space:nowrap;font-size:9px}
   .dots{bottom:36px}
 }
-
-/* ================= SİTE KİLİDİ ================= */
-.lock{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#f3ede3 0%,#e2d8c7 100%)}
-.lock-card{background:rgba(255,255,255,.55);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.8);border-radius:28px;padding:44px clamp(24px,5vw,56px);width:min(460px,100%);text-align:center;display:grid;gap:16px;box-shadow:var(--shadow)}
-.lock-card h1{font-family:var(--serif);font-weight:400;font-size:44px;line-height:1;margin-top:18px}
-.lock-card p{color:var(--graphite);font-size:14px}
-.lock-form{display:grid;gap:10px;margin-top:10px}
-.lock-form input{height:52px;border-radius:999px;border:1px solid var(--stone);background:#fff;padding:0 22px;font-size:15px;outline:none;text-align:center}
-.lock-form input:focus{border-color:var(--slate)}
-.lock-form input[aria-invalid="true"]{border-color:var(--clay)}
-.lock-err{color:var(--clay)!important;font-size:13px}
-body:has(.lock) .demo-pill{display:none}
